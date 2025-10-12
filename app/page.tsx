@@ -1,6 +1,6 @@
 'use client'
 
-import { Trophy, Users, AlertCircle, Loader2, Info } from 'lucide-react'
+import { Trophy, Users, AlertCircle, Loader2, Info, Search, ArrowUp, X } from 'lucide-react'
 import { useLeaderboard } from '@/hooks/useLeaderboard'
 import { ProfileDetailModal } from '@/components/ProfileDetailModal'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -17,6 +17,9 @@ export default function HomePage() {
   const [showProfileModal, setShowProfileModal] = useState(false)
   const [displayCount, setDisplayCount] = useState(10)
   const [showLoadingScreen, setShowLoadingScreen] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [highlightedParticipant, setHighlightedParticipant] = useState<string | null>(null)
+  const [showBackToTop, setShowBackToTop] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -35,6 +38,69 @@ export default function HomePage() {
   const handleLoadingComplete = () => {
     setShowLoadingScreen(false)
   }
+
+  const executeSearch = (query: string) => {
+    if (query.trim()) {
+      const foundParticipant = entries.find(participant => 
+        participant.name.toLowerCase().includes(query.toLowerCase())
+      )
+      
+      if (foundParticipant) {
+        // Expand display count to show the found participant
+        const participantIndex = entries.indexOf(foundParticipant)
+        if (participantIndex >= displayCount) {
+          setDisplayCount(participantIndex + 1)
+        }
+        
+        // Highlight the participant
+        setHighlightedParticipant(foundParticipant.name)
+        
+        // Scroll to the participant after a short delay
+        setTimeout(() => {
+          const element = document.getElementById(`participant-${foundParticipant.name.replace(/\s+/g, '-')}`)
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }
+        }, 100)
+        
+        // Remove highlight after 3 seconds
+        setTimeout(() => {
+          setHighlightedParticipant(null)
+        }, 3000)
+      }
+    } else {
+      setHighlightedParticipant(null)
+    }
+  }
+
+  const handleSearchSubmit = () => {
+    executeSearch(searchQuery)
+  }
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      executeSearch(searchQuery)
+    }
+  }
+
+  const clearSearch = () => {
+    setSearchQuery('')
+    setHighlightedParticipant(null)
+  }
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Handle scroll for back-to-top button
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 400)
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const handleLoadMore = () => {
     setDisplayCount(prev => Math.min(prev + 10, entries.length))
@@ -139,6 +205,50 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* Search Bar */}
+      <div className="mb-6 md:mb-8">
+        <div className="relative max-w-md mx-auto">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search className="h-5 w-5 text-gray-400" />
+          </div>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Search participant by name (Press Enter)..."
+            className="block w-full pl-10 pr-20 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          />
+          <div className="absolute inset-y-0 right-0 flex items-center">
+            {searchQuery && (
+              <button
+                onClick={clearSearch}
+                className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              onClick={handleSearchSubmit}
+              className="p-2 mr-1 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+              disabled={!searchQuery.trim()}
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        {searchQuery && highlightedParticipant && (
+          <p className="text-center text-sm text-green-600 dark:text-green-400 mt-2">
+            Found: {highlightedParticipant}
+          </p>
+        )}
+        {searchQuery && !highlightedParticipant && (
+          <p className="text-center text-sm text-red-500 dark:text-red-400 mt-2">
+            No participant found with name "{searchQuery}"
+          </p>
+        )}
+      </div>
+
       {/* Leaderboard */}
       <div className="card">
         <div className="mb-6">
@@ -159,31 +269,41 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="space-y-3 md:space-y-4">
-            {entries.slice(0, displayCount).map((participant) => (
-              <div
-                key={`${participant.rank}-${participant.name}`}
-                className="flex items-center justify-between p-3 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors animate-fade-in"
-              >
-                <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-gray-900 dark:text-white truncate">{participant.name}</p>
-                    <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                      <span>Score: {participant.score.toLocaleString()}</span>
-                      {participant.event && (
-                        <span className="text-blue-600 dark:text-blue-400 hidden sm:inline">• {participant.event}</span>
-                      )}
+            {entries.slice(0, displayCount).map((participant) => {
+              const isHighlighted = highlightedParticipant === participant.name
+              return (
+                <div
+                  key={`${participant.rank}-${participant.name}`}
+                  id={`participant-${participant.name.replace(/\s+/g, '-')}`}
+                  className={`flex items-center justify-between p-3 md:p-4 rounded-lg transition-all duration-300 animate-fade-in ${
+                    isHighlighted 
+                      ? 'bg-blue-100 dark:bg-blue-900/30 ring-2 ring-blue-500 shadow-lg transform scale-105' 
+                      : 'bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+                    <div className="min-w-0 flex-1">
+                      <p className={`font-medium truncate ${isHighlighted ? 'text-blue-900 dark:text-blue-100' : 'text-gray-900 dark:text-white'}`}>
+                        {participant.name}
+                      </p>
+                      <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                        <span>Score: {participant.score.toLocaleString()}</span>
+                        {participant.event && (
+                          <span className="text-blue-600 dark:text-blue-400 hidden sm:inline">• {participant.event}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
+                  <button
+                    onClick={() => handleShowProfile(participant)}
+                    className="flex items-center justify-center w-8 h-8 md:w-auto md:h-auto md:px-3 md:py-1.5 text-xs md:text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-full md:rounded-lg transition-colors flex-shrink-0"
+                  >
+                    <Info className="w-4 h-4" />
+                    <span className="hidden md:inline md:ml-2">More Details</span>
+                  </button>
                 </div>
-                <button
-                  onClick={() => handleShowProfile(participant)}
-                  className="flex items-center justify-center w-8 h-8 md:w-auto md:h-auto md:px-3 md:py-1.5 text-xs md:text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-full md:rounded-lg transition-colors flex-shrink-0"
-                >
-                  <Info className="w-4 h-4" />
-                  <span className="hidden md:inline md:ml-2">More Details</span>
-                </button>
-              </div>
-            ))}
+              )
+            })}
 
             {/* Load More Button */}
             {hasMoreEntries && (
@@ -242,6 +362,17 @@ export default function HomePage() {
         isOpen={showProfileModal}
         onClose={handleCloseProfile}
       />
+
+      {/* Back to Top Button */}
+      {showBackToTop && (
+        <button
+          onClick={scrollToTop}
+          className="fixed bottom-6 right-6 z-40 p-3 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110"
+          aria-label="Back to top"
+        >
+          <ArrowUp className="w-5 h-5" />
+        </button>
+      )}
 
       {/* Footer */}
       <Footer />
