@@ -1,0 +1,251 @@
+'use client'
+
+import { Trophy, Users, AlertCircle, Loader2, Info } from 'lucide-react'
+import { useLeaderboard } from '@/hooks/useLeaderboard'
+import { ProfileDetailModal } from '@/components/ProfileDetailModal'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import Footer from '@/components/Footer'
+import LoadingScreen from '@/components/LoadingScreen'
+import { useState, useEffect } from 'react'
+import { LeaderboardEntry } from '@/types/leaderboard'
+import Image from 'next/image'
+
+export default function HomePage() {
+  const { entries, stats, loading, error } = useLeaderboard()
+  const [mounted, setMounted] = useState(false)
+  const [selectedParticipant, setSelectedParticipant] = useState<LeaderboardEntry | null>(null)
+  const [showProfileModal, setShowProfileModal] = useState(false)
+  const [displayCount, setDisplayCount] = useState(10)
+  const [showLoadingScreen, setShowLoadingScreen] = useState(true)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const handleShowProfile = (participant: LeaderboardEntry) => {
+    setSelectedParticipant(participant)
+    setShowProfileModal(true)
+  }
+
+  const handleCloseProfile = () => {
+    setShowProfileModal(false)
+    setSelectedParticipant(null)
+  }
+
+  const handleLoadingComplete = () => {
+    setShowLoadingScreen(false)
+  }
+
+  const handleLoadMore = () => {
+    setDisplayCount(prev => Math.min(prev + 10, entries.length))
+  }
+
+  const hasMoreEntries = displayCount < entries.length
+
+  return (
+    <>
+      {/* Loading Screen */}
+      {showLoadingScreen && <LoadingScreen onLoadingComplete={handleLoadingComplete} />}
+      
+      <main className="flex-1 p-4 md:p-6 transition-colors duration-300">
+      {/* Header */}
+      <header className="mb-6 md:mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center justify-between md:justify-start gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 relative flex-shrink-0">
+                <Image
+                  src="/res/GDG oc AOT.png"
+                  alt="GDG On Campus Academy Of Technology Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+                  <span className="md:hidden">GDG oc AOT</span>
+                  <span className="hidden md:inline">GDG On Campus Academy Of Technology</span>
+                </h1>
+                <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">
+                  Cloud Study Jams Leaderboard
+                </p>
+              </div>
+            </div>
+            <div className="md:hidden">
+              <ThemeToggle />
+            </div>
+          </div>
+          <div className="hidden md:flex gap-2">
+            <ThemeToggle />
+          </div>
+        </div>
+        
+        {mounted && stats.lastUpdated && (
+          <p className="text-sm text-gray-500 mt-2">
+            Last updated: {new Date(stats.lastUpdated).toLocaleString()}
+          </p>
+        )}
+      </header>
+
+      {/* Error State */}
+      {error && (
+        <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-medium text-red-900 dark:text-red-100 mb-1">
+                Error Loading Data
+              </h3>
+              <p className="text-red-700 dark:text-red-200 text-sm">
+                {error}
+              </p>
+              <p className="text-red-600 dark:text-red-300 text-sm mt-1">
+                Showing demo data as fallback. Check that your Google Sheet is publicly accessible.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+        <div className="card">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+              <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                {loading ? '...' : stats.totalParticipants.toLocaleString()}
+              </p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">Total Participants</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+              <Trophy className="w-6 h-6 text-green-600 dark:text-green-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                {loading ? '...' : stats.highestScore.toLocaleString()}
+              </p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">Highest Score</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Leaderboard */}
+      <div className="card">
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+            Cloud Study Jams Rankings
+          </h2>
+          <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">
+            {error ? 'Demo data (Google Sheets connection failed)' : 'Live data from Google Sheets'}
+          </p>
+        </div>
+
+        {loading && entries.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-500 mx-auto mb-2" />
+              <p className="text-gray-600 dark:text-gray-300">Loading leaderboard...</p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3 md:space-y-4">
+            {entries.slice(0, displayCount).map((participant) => (
+              <div
+                key={`${participant.rank}-${participant.name}`}
+                className="flex items-center justify-between p-3 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors animate-fade-in"
+              >
+                <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-gray-900 dark:text-white truncate">{participant.name}</p>
+                    <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                      <span>Score: {participant.score.toLocaleString()}</span>
+                      {participant.event && (
+                        <span className="text-blue-600 dark:text-blue-400 hidden sm:inline">• {participant.event}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleShowProfile(participant)}
+                  className="flex items-center justify-center w-8 h-8 md:w-auto md:h-auto md:px-3 md:py-1.5 text-xs md:text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-full md:rounded-lg transition-colors flex-shrink-0"
+                >
+                  <Info className="w-4 h-4" />
+                  <span className="hidden md:inline md:ml-2">More Details</span>
+                </button>
+              </div>
+            ))}
+
+            {/* Load More Button */}
+            {hasMoreEntries && (
+              <div className="pt-4 text-center">
+                <button
+                  onClick={handleLoadMore}
+                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                >
+                  Load Next 10 Participants
+                </button>
+              </div>
+            )}
+            
+            {entries.length === 0 && !loading && (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                No leaderboard data available
+              </div>
+            )}
+            
+            {entries.length > 0 && (
+              <div className="text-center text-sm text-gray-600 dark:text-gray-400 pt-4">
+                Showing {displayCount} of {entries.length} participants
+                {hasMoreEntries && (
+                  <span className="block mt-1 text-blue-600 dark:text-blue-400">
+                    {entries.length - displayCount} more participants available
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Debug Info (only show if there are issues) */}
+      {error && (
+        <div className="mt-6 md:mt-8 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium text-gray-700 dark:text-gray-300 mb-2">
+              🔍 Debug Information (Click to expand)
+            </summary>
+            <div className="space-y-2 text-gray-600 dark:text-gray-400">
+              <p><strong>Error:</strong> {error}</p>
+              <p><strong>Current Sheet ID:</strong> 1rHYODo7rxrMovG-esntSro7bXzcdeBxXgnT01jFNsZ0</p>
+              <p><strong>Current GID:</strong> 1329894372</p>
+              <p><strong>Fetching from:</strong> CSV export</p>
+              <p className="text-xs bg-white dark:bg-gray-900 p-2 rounded border dark:border-gray-600">
+                Open your browser's developer console (F12) to see detailed logs about data parsing.
+              </p>
+            </div>
+          </details>
+        </div>
+      )}
+
+      <ProfileDetailModal
+        participant={selectedParticipant}
+        isOpen={showProfileModal}
+        onClose={handleCloseProfile}
+      />
+
+      {/* Footer */}
+      <Footer />
+    </main>
+    </>
+  )
+}
