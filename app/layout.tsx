@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   description: 'Cloud Study Jams Leaderboard for GDG On Campus Academy Of Technology',
   keywords: ['GDG', 'Google Developer Groups', 'Cloud Study Jams', 'leaderboard', 'Academy of Technology'],
   authors: [{ name: 'GDG On Campus AOT' }],
+  icons: {
+    icon: '/res/Fav Icon.png',
+    shortcut: '/res/Fav Icon.png',
+    apple: '/res/Fav Icon.png',
+  },
 }
 
 export const viewport = {
