@@ -130,29 +130,43 @@ export function ProfileDetailModal({ participant, isOpen, onClose }: ProfileDeta
           </div>
 
           {/* Achievement Stats */}
-          <div className="grid grid-cols-1 gap-4">
+          <div className={`grid grid-cols-1 ${(participant.arcadeGamesCount || 0) > 0 ? 'md:grid-cols-2' : ''} gap-4`}>
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Trophy className="w-5 h-5 text-yellow-500" />
-                <h3 className="font-medium text-gray-900 dark:text-white">Completed Skill Badges</h3>
+                <h3 className="font-medium text-gray-900 dark:text-white">Skill Badges</h3>
               </div>
               <div className="space-y-2">
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                  {participant.skillBadgeNames ? formatSkillBadges(participant.skillBadgeNames).length : 0}
+                  {participant.skillBadgeCount || 0}
                 </p>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Total Badges Earned</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Badges Completed</p>
               </div>
             </div>
+            
+            {(participant.arcadeGamesCount || 0) > 0 && (
+              <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Trophy className="w-5 h-5 text-purple-500" />
+                  <h3 className="font-medium text-gray-900 dark:text-white">Arcade Games</h3>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {participant.arcadeGamesCount || 0}
+                  </p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Games Completed</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Completed Skill Badges */}
-          {(participant.skillBadgeNames || participant.arcadeGameNames) && (
+          {participant.skillBadgeNames && (
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
               <h3 className="font-medium text-gray-900 dark:text-white mb-3">Completed Skill Badges</h3>
               <div className="space-y-2">
                 {(() => {
-                  const badgesData = participant.skillBadgeNames || participant.arcadeGameNames || ''
-                  const badges = formatSkillBadges(badgesData)
+                  const badges = formatSkillBadges(participant.skillBadgeNames)
                   return badges.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {badges.map((badge, index) => (
@@ -166,6 +180,32 @@ export function ProfileDetailModal({ participant, isOpen, onClose }: ProfileDeta
                     </div>
                   ) : (
                     <p className="text-gray-500 dark:text-gray-400 text-sm">No skill badges completed yet</p>
+                  )
+                })()}
+              </div>
+            </div>
+          )}
+
+          {/* Completed Arcade Games */}
+          {participant.arcadeGameNames && (participant.arcadeGamesCount || 0) > 0 && (
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <h3 className="font-medium text-gray-900 dark:text-white mb-3">Completed Arcade Games</h3>
+              <div className="space-y-2">
+                {(() => {
+                  const games = formatArcadeGames(participant.arcadeGameNames)
+                  return games.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {games.map((game, index) => (
+                        <span 
+                          key={index}
+                          className="px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 text-xs rounded-md"
+                        >
+                          {game}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">No arcade games completed yet</p>
                   )
                 })()}
               </div>

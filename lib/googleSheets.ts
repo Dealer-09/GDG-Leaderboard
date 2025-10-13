@@ -1,12 +1,47 @@
 import { GoogleSheetsResponse, LeaderboardEntry, LeaderboardStats } from '@/types/leaderboard'
 
 const SHEET_ID = '1rHYODo7rxrMovG-esntSro7bXzcdeBxXgnT01jFNsZ0'
-const SHEET_RANGE = 'Sheet1!A:D' // Adjust based on your sheet structure
-
+const SHEET_RANGE = 'Sheet1!A:D' // Adjust based on sheet structure
 // For development, we'll use the public sheets API without authentication
-// In production, you'd want to use an API key
 const getPublicSheetUrl = (sheetId: string, range: string) => {
   return `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&range=${encodeURIComponent(range)}`
+}
+
+// Proper CSV parsing function to handle commas within quoted fields
+function parseCsvLine(line: string): string[] {
+  const result: string[] = []
+  let current = ''
+  let inQuotes = false
+  let i = 0
+
+  while (i < line.length) {
+    const char = line[i]
+    
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        // Escaped quote
+        current += '"'
+        i += 2
+      } else {
+        // Toggle quote state
+        inQuotes = !inQuotes
+        i++
+      }
+    } else if (char === ',' && !inQuotes) {
+      // End of field
+      result.push(current.trim())
+      current = ''
+      i++
+    } else {
+      current += char
+      i++
+    }
+  }
+  
+  // Add the last field
+  result.push(current.trim())
+  
+  return result
 }
 
 export async function fetchLeaderboardData(): Promise<{
@@ -51,8 +86,8 @@ function processCsvData(csvText: string): LeaderboardEntry[] {
   
   const entries = dataRows
     .map((line, index) => {
-      // Simple CSV parsing (handles basic cases)
-      const columns = line.split(',').map(col => col.replace(/"/g, '').trim())
+      // Proper CSV parsing to handle commas within quoted fields
+      const columns = parseCsvLine(line)
       
       if (columns.length < 7) return null
       
@@ -62,10 +97,10 @@ function processCsvData(csvText: string): LeaderboardEntry[] {
       // Column 2: Profile URL
       // Column 3: Profile URL Status
       // Column 4: Access Code Redemption Status
-      // Column 5: All Skill Badges & Games Completed
-      // Column 6: # of Skill Badges Completed (THE SCORE!)
+      // Column 5: All Skill Badges & Games Completed (Yes/No)
+      // Column 6: # of Skill Badges Completed (THE SCORE!) (0-19)
       // Column 7: Names of Completed Skill Badges
-      // Column 8: # of Arcade Games Completed
+      // Column 8: # of Arcade Games Completed (0-1)
       // Column 9: Names of Completed Arcade Games
       
       const name = columns[0] || `Participant ${index + 1}`
@@ -96,12 +131,6 @@ function processCsvData(csvText: string): LeaderboardEntry[] {
         const numericValue = parseInt(cleanText, 10)
         if (!isNaN(numericValue)) {
           arcadeGamesCount = numericValue
-        } else {
-          // If it's not a number, try to count from the arcade games names
-          if (arcadeGameNames) {
-            const gamesList = arcadeGameNames.split('|').filter(game => game.trim().length > 0)
-            arcadeGamesCount = gamesList.length
-          }
         }
       }
       
@@ -113,8 +142,8 @@ function processCsvData(csvText: string): LeaderboardEntry[] {
       const result = {
         rank: index + 1,
         name: String(name),
-        score: score,
-        event: skillBadges ? `${score} Skill Badges` : undefined,
+        score: score + arcadeGamesCount, // Total score = skill badges + arcade games
+        event: `${score} Skill Badges${arcadeGamesCount > 0 ? ` + ${arcadeGamesCount} Arcade Games` : ''}`,
         timestamp: email || undefined,
         badge: getBadgeForRank(index + 1),
         // Additional profile details
@@ -123,8 +152,9 @@ function processCsvData(csvText: string): LeaderboardEntry[] {
         profileStatus: profileStatus,
         accessCodeStatus: accessCodeStatus,
         allBadgesCompleted: allBadgesCompleted,
-        // Combine skill badges from both columns 7 and 9 since they seem to be split
-        skillBadgeNames: [skillBadges, arcadeGameNames].filter(Boolean).join(' | '),
+        // Keep skill badges and arcade games separate as per correct column structure
+        skillBadgeNames: skillBadges,
+        skillBadgeCount: score,
         arcadeGamesCount: arcadeGamesCount,
         arcadeGameNames: arcadeGameNames
       }

@@ -13,6 +13,7 @@ export interface LeaderboardEntry {
   accessCodeStatus?: string
   allBadgesCompleted?: string
   skillBadgeNames?: string
+  skillBadgeCount?: number
   arcadeGamesCount?: number
   arcadeGameNames?: string
 }

@@ -6,9 +6,21 @@ import { ProfileDetailModal } from '@/components/ProfileDetailModal'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import Footer from '@/components/Footer'
 import LoadingScreen from '@/components/LoadingScreen'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { LeaderboardEntry } from '@/types/leaderboard'
 import Image from 'next/image'
+import { gsap } from 'gsap'
+
+// Register GSAP plugins
+if (typeof window !== 'undefined') {
+  // Register ScrollTo plugin if available
+  try {
+    const { ScrollToPlugin } = require('gsap/ScrollToPlugin')
+    gsap.registerPlugin(ScrollToPlugin)
+  } catch (e) {
+    // ScrollTo plugin not available, will use window.scrollTo
+  }
+}
 
 export default function HomePage() {
   const { entries, stats, loading, error } = useLeaderboard()
@@ -21,9 +33,22 @@ export default function HomePage() {
   const [highlightedParticipant, setHighlightedParticipant] = useState<string | null>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
+  // GSAP Refs
+  const headerRef = useRef<HTMLDivElement>(null)
+  const statsCardsRef = useRef<HTMLDivElement>(null)
+  const searchBarRef = useRef<HTMLDivElement>(null)
+  const leaderboardRef = useRef<HTMLDivElement>(null)
+  const participantRefs = useRef<HTMLDivElement[]>([])
+  const backToTopRef = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Clear participant refs when entries change
+  useEffect(() => {
+    participantRefs.current = []
+  }, [entries, displayCount])
 
   const handleShowProfile = (participant: LeaderboardEntry) => {
     setSelectedParticipant(participant)
@@ -37,6 +62,74 @@ export default function HomePage() {
 
   const handleLoadingComplete = () => {
     setShowLoadingScreen(false)
+    
+    // Trigger GSAP animations after loading screen
+    setTimeout(() => {
+      animatePageEntrance()
+    }, 200)
+  }
+
+  const animatePageEntrance = () => {
+    const ctx = gsap.context(() => {
+      // Set initial states
+      gsap.set([headerRef.current, statsCardsRef.current, searchBarRef.current, leaderboardRef.current], {
+        opacity: 0,
+        y: 30
+      })
+
+      // Animate page entrance
+      const tl = gsap.timeline()
+      
+      tl.to(headerRef.current, {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        ease: "power2.out"
+      })
+      
+      tl.to(statsCardsRef.current, {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        ease: "power2.out"
+      }, "-=0.4")
+      
+      tl.to(searchBarRef.current, {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        ease: "power2.out"
+      }, "-=0.3")
+      
+      tl.to(leaderboardRef.current, {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        ease: "power2.out"
+      }, "-=0.2")
+
+      // Animate participants with stagger
+      if (participantRefs.current.length > 0) {
+        gsap.fromTo(participantRefs.current, 
+          {
+            opacity: 0,
+            x: -20,
+            scale: 0.95
+          },
+          {
+            opacity: 1,
+            x: 0,
+            scale: 1,
+            duration: 0.4,
+            ease: "power2.out",
+            stagger: 0.1,
+            delay: 0.3
+          }
+        )
+      }
+    })
+
+    return () => ctx.revert()
   }
 
   const executeSearch = (query: string) => {
@@ -55,11 +148,24 @@ export default function HomePage() {
         // Highlight the participant
         setHighlightedParticipant(foundParticipant.name)
         
-        // Scroll to the participant after a short delay
+        // Scroll to the participant with smooth animation
         setTimeout(() => {
           const element = document.getElementById(`participant-${foundParticipant.name.replace(/\s+/g, '-')}`)
           if (element) {
+            // Use native smooth scroll as fallback
             element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            
+            // Add pulse animation to highlight
+            gsap.fromTo(element, 
+              { scale: 1 },
+              { 
+                scale: 1.02, 
+                duration: 0.3, 
+                yoyo: true, 
+                repeat: 3,
+                ease: "power2.inOut"
+              }
+            )
           }
         }, 100)
         
@@ -67,6 +173,16 @@ export default function HomePage() {
         setTimeout(() => {
           setHighlightedParticipant(null)
         }, 3000)
+      } else {
+        // Shake search bar if no results found
+        if (searchBarRef.current) {
+          gsap.timeline()
+            .to(searchBarRef.current, { x: -10, duration: 0.1 })
+            .to(searchBarRef.current, { x: 10, duration: 0.1 })
+            .to(searchBarRef.current, { x: -8, duration: 0.1 })
+            .to(searchBarRef.current, { x: 8, duration: 0.1 })
+            .to(searchBarRef.current, { x: 0, duration: 0.1 })
+        }
       }
     } else {
       setHighlightedParticipant(null)
@@ -92,15 +208,32 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Handle scroll for back-to-top button
+  // Handle scroll for back-to-top button with GSAP animations
   useEffect(() => {
     const handleScroll = () => {
-      setShowBackToTop(window.scrollY > 400)
+      const shouldShow = window.scrollY > 400
+      
+      if (shouldShow !== showBackToTop) {
+        setShowBackToTop(shouldShow)
+        
+        if (backToTopRef.current) {
+          if (shouldShow) {
+            gsap.fromTo(backToTopRef.current,
+              { scale: 0, opacity: 0, rotation: -180 },
+              { scale: 1, opacity: 1, rotation: 0, duration: 0.4, ease: "back.out(1.7)" }
+            )
+          } else {
+            gsap.to(backToTopRef.current, {
+              scale: 0, opacity: 0, rotation: 180, duration: 0.3, ease: "power2.in"
+            })
+          }
+        }
+      }
     }
 
     window.addEventListener('scroll', handleScroll)
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [showBackToTop])
 
   const handleLoadMore = () => {
     setDisplayCount(prev => Math.min(prev + 10, entries.length))
@@ -115,7 +248,7 @@ export default function HomePage() {
       
       <main className="flex-1 p-4 md:p-6 transition-colors duration-300">
       {/* Header */}
-      <header className="mb-6 md:mb-8">
+      <header ref={headerRef} className="mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center justify-between md:justify-start gap-3">
             <div className="flex items-center gap-3">
@@ -175,7 +308,7 @@ export default function HomePage() {
       )}
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+      <div ref={statsCardsRef} className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
         <div className="card">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
@@ -206,7 +339,7 @@ export default function HomePage() {
       </div>
 
       {/* Search Bar */}
-      <div className="mb-6 md:mb-8">
+      <div ref={searchBarRef} className="mb-6 md:mb-8">
         <div className="relative max-w-md mx-auto">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search className="h-5 w-5 text-gray-400" />
@@ -250,7 +383,7 @@ export default function HomePage() {
       </div>
 
       {/* Leaderboard */}
-      <div className="card">
+      <div ref={leaderboardRef} className="card">
         <div className="mb-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
             Cloud Study Jams Rankings
@@ -274,6 +407,11 @@ export default function HomePage() {
               return (
                 <div
                   key={`${participant.rank}-${participant.name}`}
+                  ref={(el) => {
+                    if (el && !participantRefs.current.includes(el)) {
+                      participantRefs.current.push(el)
+                    }
+                  }}
                   id={`participant-${participant.name.replace(/\s+/g, '-')}`}
                   className={`flex items-center justify-between p-3 md:p-4 rounded-lg transition-all duration-300 animate-fade-in ${
                     isHighlighted 
@@ -366,6 +504,7 @@ export default function HomePage() {
       {/* Back to Top Button */}
       {showBackToTop && (
         <button
+          ref={backToTopRef}
           onClick={scrollToTop}
           className="fixed bottom-6 right-6 z-40 p-3 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110"
           aria-label="Back to top"
