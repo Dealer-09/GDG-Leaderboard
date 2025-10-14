@@ -273,6 +273,15 @@ export default function HomePage() {
                 <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">
                   Cloud Study Jams Progressboard
                 </p>
+                <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  If your name is not on the list, contact Aditya Ghosh (GDGocAOT Lead){' '}
+                  <a 
+                    href="tel:+919163902992" 
+                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium"
+                  >
+                    +91 9163902992
+                  </a>
+                </p>
               </div>
             </div>
             <div className="md:hidden">
