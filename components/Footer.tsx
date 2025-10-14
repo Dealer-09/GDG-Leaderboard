@@ -28,7 +28,7 @@ export default function Footer() {
           {/* Year and additional info */}
           <div className="pt-2 md:pt-4 border-t border-gray-100 dark:border-gray-800">
             <p className="text-xs text-gray-500 dark:text-gray-500">
-              © {new Date().getFullYear()} Cloud Study Jams Leaderboard
+              © {new Date().getFullYear()} Cloud Study Jams Progressboard
               <span className="hidden sm:inline">
                 <span className="mx-2">•</span>
                 Real-time data from Google Sheets

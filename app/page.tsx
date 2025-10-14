@@ -6,6 +6,7 @@ import { ProfileDetailModal } from '@/components/ProfileDetailModal'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import Footer from '@/components/Footer'
 import LoadingScreen from '@/components/LoadingScreen'
+import RefreshNotification from '@/components/RefreshNotification'
 import { useState, useEffect, useRef } from 'react'
 import { LeaderboardEntry } from '@/types/leaderboard'
 import Image from 'next/image'
@@ -246,6 +247,9 @@ export default function HomePage() {
       {/* Loading Screen */}
       {showLoadingScreen && <LoadingScreen onLoadingComplete={handleLoadingComplete} />}
       
+      {/* Refresh Notification */}
+      <RefreshNotification />
+      
       <main className="flex-1 p-4 md:p-6 transition-colors duration-300">
       {/* Header */}
       <header ref={headerRef} className="mb-6 md:mb-8">
@@ -267,7 +271,7 @@ export default function HomePage() {
                   <span className="hidden md:inline">GDG On Campus Academy Of Technology</span>
                 </h1>
                 <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">
-                  Cloud Study Jams Leaderboard
+                  Cloud Study Jams Progressboard
                 </p>
               </div>
             </div>
@@ -279,12 +283,6 @@ export default function HomePage() {
             <ThemeToggle />
           </div>
         </div>
-        
-        {mounted && stats.lastUpdated && (
-          <p className="text-sm text-gray-500 mt-2">
-            Last updated: {new Date(stats.lastUpdated).toLocaleString()}
-          </p>
-        )}
       </header>
 
       {/* Error State */}
@@ -382,7 +380,7 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* Leaderboard */}
+      {/* Progressboard */}
       <div ref={leaderboardRef} className="card">
         <div className="mb-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
@@ -397,7 +395,7 @@ export default function HomePage() {
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <Loader2 className="w-8 h-8 animate-spin text-blue-500 mx-auto mb-2" />
-              <p className="text-gray-600 dark:text-gray-300">Loading leaderboard...</p>
+              <p className="text-gray-600 dark:text-gray-300">Loading progressboard...</p>
             </div>
           </div>
         ) : (
@@ -457,7 +455,7 @@ export default function HomePage() {
             
             {entries.length === 0 && !loading && (
               <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                No leaderboard data available
+                No progressboard data available
               </div>
             )}
             

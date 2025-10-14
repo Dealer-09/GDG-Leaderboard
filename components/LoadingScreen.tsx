@@ -119,7 +119,7 @@ export default function LoadingScreen({ onLoadingComplete }: LoadingScreenProps)
         {/* Subtitle */}
         <div ref={subtitleRef} className="text-center mb-8">
           <p className="text-gray-600 dark:text-gray-400 text-sm md:text-base">
-            Cloud Study Jams Leaderboard
+            Cloud Study Jams Progressboard
           </p>
         </div>
 
