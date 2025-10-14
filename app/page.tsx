@@ -32,6 +32,7 @@ export default function HomePage() {
   const [showLoadingScreen, setShowLoadingScreen] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [highlightedParticipant, setHighlightedParticipant] = useState<string | null>(null)
+  const [searchResultFound, setSearchResultFound] = useState<boolean | null>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
   // GSAP Refs
@@ -140,6 +141,9 @@ export default function HomePage() {
       )
       
       if (foundParticipant) {
+        // Mark as found
+        setSearchResultFound(true)
+        
         // Expand display count to show the found participant
         const participantIndex = entries.indexOf(foundParticipant)
         if (participantIndex >= displayCount) {
@@ -170,11 +174,14 @@ export default function HomePage() {
           }
         }, 100)
         
-        // Remove highlight after 3 seconds
+        // Remove highlight after 3 seconds (but keep searchResultFound as true)
         setTimeout(() => {
           setHighlightedParticipant(null)
         }, 3000)
       } else {
+        // Mark as not found
+        setSearchResultFound(false)
+        
         // Shake search bar if no results found
         if (searchBarRef.current) {
           gsap.timeline()
@@ -187,6 +194,7 @@ export default function HomePage() {
       }
     } else {
       setHighlightedParticipant(null)
+      setSearchResultFound(null)
     }
   }
 
@@ -203,6 +211,7 @@ export default function HomePage() {
   const clearSearch = () => {
     setSearchQuery('')
     setHighlightedParticipant(null)
+    setSearchResultFound(null)
   }
 
   const scrollToTop = () => {
@@ -377,12 +386,12 @@ export default function HomePage() {
             </button>
           </div>
         </div>
-        {searchQuery && highlightedParticipant && (
+        {searchQuery && searchResultFound === true && (
           <p className="text-center text-sm text-green-600 dark:text-green-400 mt-2">
-            Found: {highlightedParticipant}
+            Found: {highlightedParticipant || searchQuery}
           </p>
         )}
-        {searchQuery && !highlightedParticipant && (
+        {searchQuery && searchResultFound === false && (
           <p className="text-center text-sm text-red-500 dark:text-red-400 mt-2">
             No participant found with name "{searchQuery}"
           </p>
