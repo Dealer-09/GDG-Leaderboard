@@ -1,6 +1,6 @@
 import { GoogleSheetsResponse, LeaderboardEntry, LeaderboardStats } from '@/types/leaderboard'
 
-const SHEET_ID = '1rHYODo7rxrMovG-esntSro7bXzcdeBxXgnT01jFNsZ0'
+const SHEET_ID = '1yiTYrECahmLsYdayikSkTdJnbN-DFvq6rHbzNMqPiwA'
 const SHEET_RANGE = 'Sheet1!A:D' // Adjust based on sheet structure
 // For development, we'll use the public sheets API without authentication
 const getPublicSheetUrl = (sheetId: string, range: string) => {
@@ -50,7 +50,7 @@ export async function fetchLeaderboardData(): Promise<{
 }> {
   try {
     // First try the CSV export which is more reliable
-    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=1329894372`
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=1717839559`
     
     const response = await fetch(csvUrl)
     
