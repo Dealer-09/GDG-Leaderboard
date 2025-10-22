@@ -20,6 +20,7 @@ export interface LeaderboardEntry {
 
 export interface LeaderboardStats {
   totalParticipants: number
+  completedParticipants: number
   highestScore: number
   averageScore: number
   lastUpdated: string

@@ -181,6 +181,7 @@ function calculateStats(entries: LeaderboardEntry[]): LeaderboardStats {
   if (entries.length === 0) {
     return {
       totalParticipants: 0,
+      completedParticipants: 0,
       highestScore: 0,
       averageScore: 0,
       lastUpdated: new Date().toISOString()
@@ -189,9 +190,11 @@ function calculateStats(entries: LeaderboardEntry[]): LeaderboardStats {
   
   const scores = entries.map(e => e.score)
   const totalScore = scores.reduce((sum, score) => sum + score, 0)
+  const completedCount = entries.filter(e => e.score >= 20).length
   
   return {
     totalParticipants: entries.length,
+    completedParticipants: completedCount,
     highestScore: Math.max(...scores),
     averageScore: Math.round(totalScore / entries.length),
     lastUpdated: new Date().toISOString()

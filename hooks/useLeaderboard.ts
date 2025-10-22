@@ -8,6 +8,7 @@ export function useLeaderboard() {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([])
   const [stats, setStats] = useState<LeaderboardStats>({
     totalParticipants: 0,
+    completedParticipants: 0,
     highestScore: 0,
     averageScore: 0,
     lastUpdated: new Date().toISOString()

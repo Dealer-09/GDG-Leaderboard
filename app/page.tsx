@@ -324,7 +324,7 @@ export default function HomePage() {
       )}
 
       {/* Stats Cards */}
-      <div ref={statsCardsRef} className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+      <div ref={statsCardsRef} className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
         <div className="card">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
@@ -335,6 +335,20 @@ export default function HomePage() {
                 {loading ? '...' : stats.totalParticipants.toLocaleString()}
               </p>
               <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">Total Participants</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+              <Trophy className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                {loading ? '...' : stats.completedParticipants.toLocaleString()}
+              </p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">Completed</p>
             </div>
           </div>
         </div>
