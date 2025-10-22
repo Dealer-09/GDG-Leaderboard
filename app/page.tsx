@@ -1,6 +1,6 @@
 'use client'
 
-import { Trophy, Users, AlertCircle, Loader2, Info, Search, ArrowUp, X } from 'lucide-react'
+import { Trophy, Users, AlertCircle, Loader2, Info, Search, ArrowUp, X, Filter } from 'lucide-react'
 import { useLeaderboard } from '@/hooks/useLeaderboard'
 import { ProfileDetailModal } from '@/components/ProfileDetailModal'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -34,6 +34,8 @@ export default function HomePage() {
   const [highlightedParticipant, setHighlightedParticipant] = useState<string | null>(null)
   const [searchResultFound, setSearchResultFound] = useState<boolean | null>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
+  const [scoreFilter, setScoreFilter] = useState<string>('all')
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false)
 
   // GSAP Refs
   const headerRef = useRef<HTMLDivElement>(null)
@@ -218,6 +220,21 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Close filter dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (showFilterDropdown) {
+        const target = event.target as HTMLElement
+        if (!target.closest('.filter-dropdown-container')) {
+          setShowFilterDropdown(false)
+        }
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showFilterDropdown])
+
   // Handle scroll for back-to-top button with GSAP animations
   useEffect(() => {
     const handleScroll = () => {
@@ -245,11 +262,23 @@ export default function HomePage() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [showBackToTop])
 
+  // Filter entries based on score range
+  const filteredEntries = entries.filter(entry => {
+    if (scoreFilter === 'all') return true
+    if (scoreFilter === '0-5') return entry.score >= 0 && entry.score <= 5
+    if (scoreFilter === '6-10') return entry.score >= 6 && entry.score <= 10
+    if (scoreFilter === '11-15') return entry.score >= 11 && entry.score <= 15
+    if (scoreFilter === '16-20') return entry.score >= 16 && entry.score <= 20
+    return true
+  })
+
+  const displayedEntries = filteredEntries.slice(0, displayCount)
+
   const handleLoadMore = () => {
-    setDisplayCount(prev => Math.min(prev + 10, entries.length))
+    setDisplayCount(prev => Math.min(prev + 10, filteredEntries.length))
   }
 
-  const hasMoreEntries = displayCount < entries.length
+  const hasMoreEntries = displayCount < filteredEntries.length
 
   return (
     <>
@@ -415,9 +444,59 @@ export default function HomePage() {
       {/* Progressboard */}
       <div ref={leaderboardRef} className="card">
         <div className="mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            Cloud Study Jams Rankings
-          </h2>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              Cloud Study Jams Rankings
+            </h2>
+            <div className="relative filter-dropdown-container">
+              <button
+                onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+              >
+                <Filter className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                  {scoreFilter === 'all' ? 'All Scores' : `Score: ${scoreFilter}`}
+                </span>
+              </button>
+              
+              {showFilterDropdown && (
+                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10">
+                  <div className="py-1">
+                    <button
+                      onClick={() => { setScoreFilter('all'); setShowFilterDropdown(false); setDisplayCount(10) }}
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${scoreFilter === 'all' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    >
+                      All Scores
+                    </button>
+                    <button
+                      onClick={() => { setScoreFilter('0-5'); setShowFilterDropdown(false); setDisplayCount(10) }}
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${scoreFilter === '0-5' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    >
+                      Score: 0-5
+                    </button>
+                    <button
+                      onClick={() => { setScoreFilter('6-10'); setShowFilterDropdown(false); setDisplayCount(10) }}
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${scoreFilter === '6-10' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    >
+                      Score: 6-10
+                    </button>
+                    <button
+                      onClick={() => { setScoreFilter('11-15'); setShowFilterDropdown(false); setDisplayCount(10) }}
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${scoreFilter === '11-15' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    >
+                      Score: 11-15
+                    </button>
+                    <button
+                      onClick={() => { setScoreFilter('16-20'); setShowFilterDropdown(false); setDisplayCount(10) }}
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${scoreFilter === '16-20' ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    >
+                      Score: 16-20
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
           <p className="text-gray-600 dark:text-gray-300 text-sm md:text-base">
             {error ? 'Demo data (Google Sheets connection failed)' : 'Live data from Google Sheets'}
           </p>
@@ -432,7 +511,7 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="space-y-3 md:space-y-4">
-            {entries.slice(0, displayCount).map((participant) => {
+            {displayedEntries.map((participant) => {
               const isHighlighted = highlightedParticipant === participant.name
               return (
                 <div
